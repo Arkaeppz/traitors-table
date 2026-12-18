@@ -23,13 +23,13 @@ function newMatch(tableIndex, seed) {
     pile: deck.slice(table.hand * 2),
     score: 0, rivalScore: 0, life: 20, rivalLife: 20,
     trick: 1, tricksWon: 0, bestCombo: 0,
-    giftsGiven: 0, giftsReclaimed: 0,
+    giftsGiven: 0, giftsReclaimed: 0, streak: 0, bid: Math.ceil(table.tricks/2)+1, giftLedger: [],
     selected: player.length - 1, // the strongest card: the dilemma card
     played: null, rivalPlayed: null,
     plan: planText(table, rival),
     advice: planAdvice(player, rival),
     message: 'Choose a card. It betrays you next trick.',
-    draft: draftOffer(deck.slice(24), 3),
+    draft: draftOffer(deck.slice(24), 5),
     relicWon: null,
   };
 }
@@ -43,7 +43,7 @@ function coverMatch() {
   s.rival = coverRivalHand();
   s.score = 27; s.rivalScore = 31;
   s.life = 20; s.rivalLife = 18;
-  s.trick = 5; s.tricksWon = 2;
+  s.trick = 5; s.tricksWon = 3; s.streak = 2; s.bid = 5; s.giftLedger = ['Bell of Tide 6','Comet of Gilt 9'];
   s.selected = s.player.length - 1;
   s.plan = planText(TABLES[0], s.rival);
   s.advice = planAdvice(s.player, s.rival);
@@ -59,13 +59,13 @@ function playCard(i) {
   const rc = state.rival.splice(ri, 1)[0];
   state.played = card;
   state.rivalPlayed = rc;
-  const result = resolveTrick(card, rc, state.player, table.event, table);
+  const result = resolveTrick(card, rc, state.player, table.event, table, state.streak);
   state.bestCombo = Math.max(state.bestCombo, result.combo);
   if (result.win) {
     state.score += result.points;
     state.rivalLife -= result.lifeCost;
-    state.tricksWon++;
-    state.giftsGiven++;
+    state.tricksWon++; state.streak++;
+    state.giftsGiven++; state.giftLedger.push(card.name+' '+card.value);
     if (rc.value >= 12) state.giftsReclaimed++;
     unlockAchievement(save, 'First Betrayal');
     if (result.combo >= 12) unlockAchievement(save, 'Triple Cross');
@@ -73,7 +73,7 @@ function playCard(i) {
     state.message = 'You win +' + result.points + ' — your ' + card.name +
       ' now arms ' + table.rival + '.';
   } else {
-    state.rivalScore += result.points;
+    state.streak = 0; state.rivalScore += result.points;
     state.life -= result.lifeCost;
     state.giftsReclaimed++;
     state.message = 'You lose −' + result.points + ' — ' + rc.name +
@@ -107,7 +107,8 @@ function finishMatch() {
 }
 
 function draw() {
-  if (state.screen === 'title') drawTitle();
+  if (state.screen === 'cover') drawCover();
+  else if (state.screen === 'title') drawTitle();
   else if (state.screen === 'win') drawEnd(true);
   else if (state.screen === 'loss') drawEnd(false);
   else drawTable();
@@ -116,6 +117,7 @@ function draw() {
 // Screenshot states (?shot=1..4): cover, title/draft, win, loss —
 // each with its own real numbers, never the same template twice.
 state = coverMatch();
+if (!shot || shot === '1') state.screen = 'cover';
 if (!shot || shot === '1')
   save = Object.assign(defaultSave(), { unlocked: 4, ach: [1, 1, 0, 0, 0, 1, 0, 0] });
 if (shot === '2') {
@@ -125,7 +127,7 @@ if (shot === '2') {
 if (shot === '3') {
   state.screen = 'win';
   state.score = 66; state.rivalScore = 41;
-  state.tricksWon = 7; state.bestCombo = 12;
+  state.tricksWon = 7; state.bestCombo = 12; state.streak = 4;
   state.giftsGiven = 7; state.giftsReclaimed = 3;
   save = Object.assign(defaultSave(), { unlocked: 5, ach: [1, 1, 1, 1, 0, 1, 0, 0] });
 }
@@ -138,16 +140,19 @@ if (shot === '4') {
 }
 for (const k in plateImgs) plateImgs[k].onload = draw;
 draw();
+// Living table: floating cards, twinkling sparkles, waving rival.
+(function loop(ts) { animT = ts / 1000; draw(); requestAnimationFrame(loop); })(0);
 
 canvas.addEventListener('click', e => {
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) * 1280 / r.width;
   const y = (e.clientY - r.top) * 800 / r.height;
   if (state.screen === 'title') { state = coverMatch();
+if (!shot || shot === '1') state.screen = 'cover';
 if (!shot || shot === '1')
   save = Object.assign(defaultSave(), { unlocked: 4, ach: [1, 1, 0, 0, 0, 1, 0, 0] }); draw(); return; }
   if (state.screen !== 'table') { state = newMatch(0, Date.now() % 100000); draw(); return; }
-  if (y > 480 && y < 670) {
+  if (y > 440 && y < 720) {
     const i = Math.round((x - 640) / (118 * 1.04) + (state.player.length - 1) / 2);
     if (i >= 0 && i < state.player.length) {
       if (state.selected === i) playCard(i);

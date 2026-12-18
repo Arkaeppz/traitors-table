@@ -30,12 +30,12 @@ function dailyTable(date) {
 // Boss tables (every fourth) pay a relic into the save file.
 function relicForTable(tableIndex) {
   if (!TABLES[tableIndex].boss) return null;
-  return RELICS[Math.floor(tableIndex / 4) % RELICS.length];
+  return RELICS[Math.floor(tableIndex / 3) % RELICS.length];
 }
 
 function campaignSummary(save) {
   const cleared = Object.keys(save.grades).length;
-  return 'campaign ' + cleared + '/72 tables cleared · ' +
+  return 'campaign ' + cleared + '/144 tables cleared · ' +
     save.relics.length + '/' + RELICS.length + ' relics · unlocked table ' +
-    save.unlocked + '/72';
+    save.unlocked + '/144';
 }

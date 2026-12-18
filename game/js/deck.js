@@ -67,7 +67,7 @@ function comboBonus(cards, event) {
 function effectiveValue(card, event, table) {
   let v = card.value;
   if (event && event.suitBonus && event.suitBonus[0] === card.suit) v += event.suitBonus[1];
-  if (table && table.trump === card.suit) v += 3; // trump counts +3, printed on table
+  if (table && table.trump === card.suit) v += (table.mode&&table.mode.trump)||3;
   return v;
 }
 
@@ -85,21 +85,32 @@ function contractBonus(playerCard, rivalCard, combo, table) {
     (c.name === 'Court Intrigue' && playerCard.value >= 15) ||
     (c.name === 'Velvet Touch' && playerCard.suit === 'velvet') ||
     (c.name === 'Onyx Oath' && playerCard.suit === 'onyx') ||
-    (c.name === 'Clean Hands' && playerCard.value <= 12);
+    (c.name === 'Clean Hands' && playerCard.value <= 12) ||
+    (c.kind==='suit' && playerCard.suit===c.suit) ||
+    (c.kind==='margin' && margin>=0 && margin<=5) ||
+    (c.kind==='big' && playerCard.value>=20) ||
+    (c.kind==='cheap' && playerCard.value<10) ||
+    (c.kind==='trump' && playerCard.suit===table.trump) ||
+    (c.kind==='pair' && combo>=5 && combo<12) ||
+    (c.kind==='triple' && combo>=12) ||
+    (c.kind==='court' && playerCard.value>=18) ||
+    (c.kind==='clean' && playerCard.value<=14);
   return holds ? c.bonus : 0;
 }
 
 // Resolve one trick. The winner scores both values plus combo; then the
 // law fires — each played card crosses to the other hand.
-function resolveTrick(playerCard, rivalCard, playerHand, event, table) {
+function resolveTrick(playerCard, rivalCard, playerHand, event, table, chain) {
   const pv = effectiveValue(playerCard, event, table);
   const rv = effectiveValue(rivalCard, event, table);
   const win = pv >= rv;
   const combo = win ? comboBonus(playerHand, event) : 0;
   const contract = win ? contractBonus(playerCard, rivalCard, combo, table) : 0;
-  const points = pv + rv + combo + contract + ((event && event.trickBonus) || 0);
-  const lifeCost = Math.max(1, Math.ceil(points / 4) - ((event && event.mercy) || 0));
-  return { win, points, combo, contract, lifeCost, playerValue: pv, rivalValue: rv };
+  const mode = (table && table.mode) || {trick:0,chain:2};
+  const chainBonus = win ? (chain||0) * (mode.chain||2) : 0;
+  const points = pv + rv + combo + contract + chainBonus + (win?mode.trick||0:0) + ((event && event.trickBonus) || 0);
+  const lifeCost = Math.max(1, (Math.ceil(points / 4) - ((event && event.mercy) || 0)) * (mode.life||1));
+  return { win, points, combo, contract, chainBonus, lifeCost, playerValue: pv, rivalValue: rv };
 }
 
 // Draft: choose 1 of 3 before the table. The drafted card joins your
