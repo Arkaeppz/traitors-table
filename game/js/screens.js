@@ -4,8 +4,9 @@
 // slim strip along the bottom of the painting.
 
 function header(clean) {
-  ctx.fillStyle = '#07131c';
-  ctx.fillRect(0, 0, 1280, 800);
+  const hg=ctx.createLinearGradient(0,0,1280,800);
+  hg.addColorStop(0,'#1e0a3c'); hg.addColorStop(.5,'#120826'); hg.addColorStop(1,'#07131c');
+  ctx.fillStyle=hg; ctx.fillRect(0,0,1280,800);
   text("TRAITOR'S TABLE", 24, 42, 34, '#f7ead2');
   text('EVERY CARD YOU PLAY JOINS THE RIVAL', 24, 66, 16, '#d9a441');
   panel(360, 14, 560, 58);
@@ -22,9 +23,9 @@ function header(clean) {
 
 function footer() {
   panel(16, 716, 1248, 68);
-  text('24 TABLES · 72 CARDS · 24 HOUSE EVENTS · 12 RELICS · DRAFT · COMBO PAIR +5 / TRIPLE +12 · DAILY TABLE',
-    640, 746, 20, '#f7ead2', 'center');
-  text('Achievements ' + achievementsLit(save) + '/8 · ' + campaignSummary(save) +
+  text('48 TABLES · 96 CARDS · 48 RIVALS · 24 HOUSE EVENTS · 24 RELICS · 12 BOSSES · DRAFT · COMBO +5/+12',
+    640, 746, 20, '#ffd166', 'center');
+  text('Achievements ' + achievementsLit(save) + '/16 · ' + campaignSummary(save) +
     ' · keys 1–6 play, D draft, Enter rematch', 640, 772, 17, '#bcd6e4', 'center');
 }
 
@@ -33,7 +34,7 @@ function drawTable() {
   drawPlate(16, 84, 1248, 560, 'tavern');
   const t = TABLES[state.table];
   panel(36, 100, 470, 54);
-  text('TABLE ' + t.n + '/24 · ' + t.rival.toUpperCase() + (t.boss ? ' · BOSS' : ''),
+  text('TABLE ' + t.n + '/48 · ' + t.rival.toUpperCase() + (t.boss ? ' · BOSS' : ''),
     52, 126, 21, '#fff');
   text('House event: ' + t.event.name + ' — ' + t.event.text, 52, 147, 15, '#bcd6e4');
   panel(774, 100, 470, 54);
@@ -50,18 +51,24 @@ function drawTable() {
     const c = state.player[state.selected];
     const answer = chooseRivalCard(state.rival, c, t.trait);
     const priced = resolveTrick(c, answer, state.player, t.event);
-    panel(260, 300, 760, 112, 'rgba(20,10,8,.94)');
-    text('PLAY ' + c.name.toUpperCase() + ' ' + c.value + ' NOW?', 640, 338, 28, '#fff', 'center');
+    panel(150, 282, 980, 168, 'rgba(24,8,46,.95)');
+    drawCard(answer, 178, 308, 96, 128, true, -0.05, false);
+    drawCard(c, 1006, 308, 96, 128, true, 0.05, true);
+    text('RIVAL LEADS', 226, 302, 13, '#ffb4a2', 'center');
+    text('YOUR GIFT →', 1054, 302, 13, '#ffd166', 'center');
+    text('TRICK ' + state.trick + '/' + t.tricks + ' · LEAD ' + answer.name.toUpperCase() + ' ' + answer.value,
+      640, 316, 17, '#e9d5ff', 'center');
+    text('PLAY ' + c.name.toUpperCase() + ' ' + c.value + ' NOW?', 640, 350, 30, '#fff', 'center');
     if (priced.win) {
       text('Beats her ' + answer.name + ' ' + answer.value + ' — win trick +' + priced.points +
-        ', then ' + c.name + ' arms ' + t.rival, 640, 370, 18, '#ffd166', 'center');
+        ', then ' + c.name + ' arms ' + t.rival, 640, 382, 19, '#ffd166', 'center');
       text('Hold it: lose trick −' + answer.value + ', keep your weapon. Loser named: YOU, next trick.',
-        640, 396, 18, '#ffb4a2', 'center');
+        640, 410, 19, '#ffb4a2', 'center');
     } else {
       text('Her ' + answer.name + ' ' + answer.value + ' takes it — lose trick −' + priced.points +
-        ', but ' + answer.name + ' joins YOUR hand', 640, 370, 18, '#ffd166', 'center');
+        ', but ' + answer.name + ' joins YOUR hand', 640, 382, 19, '#ffd166', 'center');
       text('Feed a weaker gift, or spend ' + c.name + ' to steal hers. Loser named: YOU, this trick.',
-        640, 396, 18, '#ffb4a2', 'center');
+        640, 410, 19, '#ffb4a2', 'center');
     }
   }
   drawHand(state.player, 640, 488, 118, 164, true, state.selected);
@@ -74,24 +81,25 @@ function drawTitle() {
   drawPlate(16, 84, 1248, 560, 'tavern', 1.7, 0.15);
   scrim(16, 120, 1248, 470, 0.55);
   text("TRAITOR'S TABLE", 640, 228, 76, '#f7ead2', 'center');
-  text('Win the trick. Arm your enemy.', 640, 278, 31, '#ffd166', 'center');
-  text('Draft 1 of 3 — it will betray you too:', 640, 330, 22, '#fff', 'center');
+  text('Win the trick. Arm your enemy.', 640, 272, 31, '#ffd166', 'center');
+  breadthStrip(312);
+  text('Draft 1 of 3 — it will betray you too:', 640, 356, 21, '#fff', 'center');
   state.draft.forEach((c, i) =>
-    drawCard(c, 430 + i * 170, 350, 130, 186, true, (i - 1) * 0.05, i === 1));
-  panel(440, 566, 400, 52);
-  text('▶  SIT AT TABLE 1', 640, 601, 26, '#ffd166', 'center');
+    drawCard(c, 430 + i * 170, 368, 130, 186, true, (i - 1) * 0.05, i === 1));
+  panel(440, 584, 400, 52);
+  text('▶  SIT AT TABLE 1', 640, 619, 26, '#ffd166', 'center');
   footer();
 }
 
 function campaignStrip(y) {
   TABLES.forEach((t, i) => {
-    const x = 196 + i * 38;
-    ctx.beginPath(); ctx.arc(x, y, 16, 0, 7);
+    const x = 92 + i * 23.4;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, 7);
     ctx.fillStyle = i < save.unlocked ? '#5a9367' : 'rgba(51,71,92,.85)';
     ctx.fill();
     ctx.strokeStyle = t.boss ? '#ffd166' : 'rgba(247,234,210,.5)';
     ctx.lineWidth = t.boss ? 2.5 : 1.2; ctx.stroke();
-    text(i < save.unlocked ? '✓' : '' + (i + 1), x, y + 5, 13, '#fff', 'center');
+    text(i < save.unlocked ? '✓' : '' + (i + 1), x, y + 4, 9, '#fff', 'center');
   });
 }
 
@@ -116,7 +124,7 @@ function drawEnd(win) {
     text('Relic drafted: ' + state.relicWon.name + ' — ' + state.relicWon.text,
       640, 444, 20, '#bcd6e4', 'center');
   campaignStrip(578);
-  text('CAMPAIGN 24 TABLES · ' + (win
+  text('CAMPAIGN 48 TABLES · 12 BOSSES · ' + (win
     ? 'next rival: ' + nextRivalName(state.table)
     : 'rematch Mabel — reclaim your gifts'), 640, 622, 19, '#f7ead2', 'center');
   footer();

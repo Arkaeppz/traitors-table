@@ -10,11 +10,11 @@ trick — then watch it cross the table into the rival's hand. Hold it, and
 lose the trick on purpose. Every turn prices the same question: what
 weapon do you dare hand over?
 
-- 24 campaign tables, 24 named rivals with open plans, boss every 4th table
-- 72-card deck (4 suits × 18 faces, Spark to Traitor), draft 1 of 3
+- 48 campaign tables, 48 named rivals with open plans, 12 bosses
+- 96-card deck (4 suits × 24 faces, Spark to Worldbreaker), draft 1 of 3
 - Combo pair +5 / triple +12, bent by 24 named house events
-- 12 relics drafted after boss tables, daily table, grades S–D
-- 8 achievements, local save, three painted plates
+- 24 relics drafted after boss tables, daily table, grades S–D
+- 16 achievements, local save, three painted plates, gilt-foil court cards
 - Illustrated suit emblems: Ember flame, Tide wave, Thorn rose, Gilt crown
 
 Play `game/index.html` in a browser. Keys 1–6 play a card, D opens the

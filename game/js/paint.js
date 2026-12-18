@@ -37,7 +37,8 @@ function drawPlate(x, y, w, h, which, zoom, fx) {
   g.addColorStop(1, 'rgba(4,18,28,.22)');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   ctx.restore();
-  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 3; rr(x, y, w, h, 18); ctx.stroke();
+  ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 4; rr(x, y, w, h, 18); ctx.stroke();
+  ctx.strokeStyle = 'rgba(168,85,247,.55)'; ctx.lineWidth = 1.5; rr(x+5, y+5, w-10, h-10, 14); ctx.stroke();
 }
 
 // --- Illustrated suit emblems, drawn at (0,0) inside a r-radius medallion ---
@@ -219,15 +220,15 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
   ctx.rotate(tilt || 0);
-  if (glow) { ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 26; }
+  if (glow) { ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 34; }
   rr(-w / 2, -h / 2, w, h, 14);
   const face = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
   if (faceUp) { face.addColorStop(0, '#fbf3df'); face.addColorStop(1, '#eed9ae'); }
-  else { face.addColorStop(0, '#2d4a68'); face.addColorStop(1, '#1b3049'); }
+  else { face.addColorStop(0, '#4c1d95'); face.addColorStop(.55,'#2e1065'); face.addColorStop(1, '#170a33'); }
   ctx.fillStyle = face; ctx.fill();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = faceUp ? suitOf(card).dark : '#d9a441';
-  ctx.lineWidth = 4; ctx.stroke();
+  ctx.lineWidth = 5; ctx.stroke();
   if (!faceUp) {
     ctx.strokeStyle = 'rgba(217,164,65,.85)'; ctx.lineWidth = 2;
     rr(-w / 2 + 11, -h / 2 + 11, w - 22, h - 22, 10); ctx.stroke();
@@ -258,6 +259,18 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
   }
   const s = suitOf(card);
   parchment(w, h, card.value * 4 + SUITS.indexOf(s));
+  // Holographic foil sweep: violet-to-gold diagonal sheen, clipped to face.
+  ctx.save(); rr(-w/2+3,-h/2+3,w-6,h-6,12); ctx.clip();
+  const foil = ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
+  foil.addColorStop(0,'rgba(192,132,252,0)'); foil.addColorStop(.38,'rgba(192,132,252,.20)');
+  foil.addColorStop(.5,'rgba(255,209,102,.34)'); foil.addColorStop(.62,'rgba(192,132,252,.16)');
+  foil.addColorStop(1,'rgba(192,132,252,0)');
+  ctx.fillStyle = foil; ctx.fillRect(-w/2,-h/2,w,h); ctx.restore();
+  if (card.value >= 15) { // rarity gem for court-and-above faces
+    ctx.save(); ctx.translate(w/2-20,-h/2+24); ctx.rotate(Math.PI/4);
+    ctx.fillStyle = card.value>=21 ? '#c084fc' : '#e8b64c'; ctx.fillRect(-7,-7,14,14);
+    ctx.strokeStyle='#fff7dd'; ctx.lineWidth=1.5; ctx.strokeRect(-7,-7,14,14); ctx.restore();
+  }
   // Double gilt frame + corner flourishes.
   ctx.strokeStyle = 'rgba(217,164,65,.9)'; ctx.lineWidth = 1.8;
   rr(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 10); ctx.stroke();
@@ -269,8 +282,11 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
   text(card.value, -w / 2 + 15, -h / 2 + 40, 38, s.color);
   drawEmblem(card, -w / 2 + 27, -h / 2 + 66, 13);
   // Hero emblem centre.
-  drawEmblem(card, 0, -h * 0.06, Math.min(w, h) * 0.3);
+  drawEmblem(card, 0, -h * 0.1, Math.min(w, h) * 0.34);
   // Name ribbon + cost.
+  rr(-w/2+10, h/2-62, w-20, 56, 8);
+  ctx.fillStyle='rgba(251,243,223,.88)'; ctx.fill();
+  ctx.strokeStyle='rgba(217,164,65,.8)'; ctx.lineWidth=1.2; ctx.stroke();
   const parts = card.name.split(' of ');
   text(parts[0], 0, h / 2 - 42, 20, '#33241a', 'center');
   text('of ' + parts[1], 0, h / 2 - 23, 16, s.dark, 'center');
@@ -288,9 +304,19 @@ function drawHand(cards, cx, y, w, h, faceUp, selected) {
 
 function panel(x, y, w, h, fill) {
   rr(x, y, w, h, 16);
-  ctx.fillStyle = fill || 'rgba(7,22,34,.92)';
+  if (fill) ctx.fillStyle = fill;
+  else { const g=ctx.createLinearGradient(x,y,x,y+h);
+    g.addColorStop(0,'rgba(46,16,101,.94)'); g.addColorStop(1,'rgba(18,8,38,.95)');
+    ctx.fillStyle=g; }
   ctx.fill();
-  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(192,132,252,.5)'; ctx.lineWidth = 1;
+  rr(x+4,y+4,w-8,h-8,12); ctx.stroke();
+}
+function breadthStrip(y) {
+  const items=[['48','TABLES'],['96','CARDS'],['48','RIVALS'],['24','EVENTS'],['24','RELICS'],['12','BOSSES']];
+  items.forEach(([n,l],i)=>{ const x=205+i*174;
+    text(n,x,y,34,'#ffd166','center'); text(l,x,y+24,15,'#e9d5ff','center'); });
 }
 
 // Soft scrim: darkens a band of the plate without hiding the painting.
