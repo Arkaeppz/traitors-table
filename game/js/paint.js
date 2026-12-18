@@ -1,0 +1,305 @@
+// Painted rendering: plates, illustrated suit emblems, cards, hands.
+// Card faces are parchment with a double gilt frame, corner flourishes
+// and a hand-drawn suit emblem (flame / wave / rose / crown) shaded in
+// three tones — the same painted class as the plates behind them.
+
+const PLATES = {
+  tavern: 'assets/tavern-plate.jpg',
+  victory: 'assets/victory-plate.jpg',
+  defeat: 'assets/defeat-plate.jpg',
+};
+const plateImgs = {};
+for (const k in PLATES) { plateImgs[k] = new Image(); plateImgs[k].src = PLATES[k]; }
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function text(t, x, y, size, color, align, weight) {
+  ctx.fillStyle = color || '#fff';
+  ctx.font = (weight || 800) + ' ' + size + 'px Georgia,serif';
+  ctx.textAlign = align || 'left';
+  ctx.fillText(t, x, y);
+}
+
+function drawPlate(x, y, w, h, which, zoom, fx) {
+  const im = plateImgs[which || 'tavern'];
+  ctx.save(); rr(x, y, w, h, 18); ctx.clip();
+  if (im.complete && im.naturalWidth) {
+    const z = zoom || 1;
+    const sw = im.naturalWidth / z, sh = im.naturalHeight / z;
+    const sx = (im.naturalWidth - sw) * (fx == null ? 0.5 : fx);
+    const sy = (im.naturalHeight - sh) / 2;
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  } else {
+    ctx.fillStyle = '#17384a'; ctx.fillRect(x, y, w, h);
+  }
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(4,18,28,.02)');
+  g.addColorStop(1, 'rgba(4,18,28,.22)');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 3; rr(x, y, w, h, 18); ctx.stroke();
+}
+
+// --- Illustrated suit emblems, drawn at (0,0) inside a r-radius medallion ---
+
+function emblemFlame(s, r) {
+  // Layered flame: outer tongue, inner tongue, bright core, ember sparks.
+  const tongue = (w, h, lean, fill) => {
+    ctx.beginPath();
+    ctx.moveTo(-w, r * 0.62);
+    ctx.bezierCurveTo(-w * 1.15, r * 0.1, -w * 0.25, -r * 0.25, lean, -h);
+    ctx.bezierCurveTo(w * 0.55, -r * 0.3, w * 1.1, r * 0.15, w, r * 0.62);
+    ctx.bezierCurveTo(w * 0.4, r * 0.85, -w * 0.4, r * 0.85, -w, r * 0.62);
+    ctx.fillStyle = fill; ctx.fill();
+  };
+  tongue(r * 0.52, r * 0.95, r * 0.12, s.dark);
+  tongue(r * 0.4, r * 0.78, r * 0.05, s.color);
+  tongue(r * 0.24, r * 0.52, 0, '#f2a541');
+  tongue(r * 0.12, r * 0.3, 0, '#ffe3a3');
+  ctx.fillStyle = s.color;
+  [[-0.62, -0.35, 0.07], [0.58, -0.55, 0.06], [0.4, -0.95, 0.05]].forEach(([px, py, pr]) => {
+    ctx.beginPath(); ctx.arc(px * r, py * r, pr * r, 0, 7); ctx.fill();
+  });
+  // Log the flame sits on.
+  ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-r * 0.55, r * 0.78); ctx.lineTo(r * 0.55, r * 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.68); ctx.lineTo(r * 0.5, r * 0.82); ctx.stroke();
+}
+
+function emblemWave(s, r) {
+  // Moon over three crested waves with foam dots.
+  ctx.beginPath(); ctx.arc(r * 0.38, -r * 0.55, r * 0.3, 0, 7);
+  ctx.fillStyle = '#f2dda8'; ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.52, -r * 0.66, r * 0.26, 0, 7);
+  ctx.fillStyle = s.pale; ctx.globalAlpha = 0.0; ctx.fill(); ctx.globalAlpha = 1;
+  const wave = (y, amp, fill) => {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.85, y);
+    for (let i = 0; i < 3; i++) {
+      const x0 = -r * 0.85 + i * r * 0.57;
+      ctx.bezierCurveTo(x0 + r * 0.14, y - amp, x0 + r * 0.3, y - amp, x0 + r * 0.42, y);
+      ctx.bezierCurveTo(x0 + r * 0.5, y + amp * 0.5, x0 + r * 0.55, y + amp * 0.4, x0 + r * 0.57, y);
+    }
+    ctx.lineTo(r * 0.85, r * 0.85); ctx.lineTo(-r * 0.85, r * 0.85);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  wave(r * 0.05, r * 0.34, s.color);
+  wave(r * 0.34, r * 0.3, s.dark);
+  wave(r * 0.6, r * 0.26, '#0d2c3f');
+  ctx.fillStyle = '#eaf6fb';
+  [[-0.55, -0.08], [0.02, -0.14], [0.58, -0.06], [-0.3, 0.22], [0.34, 0.2]].forEach(([px, py]) => {
+    ctx.beginPath(); ctx.arc(px * r, py * r, r * 0.055, 0, 7); ctx.fill();
+  });
+}
+
+function emblemRose(s, r) {
+  // Thorn rose: stem with thorns, two leaves, spiralled petals.
+  ctx.strokeStyle = s.dark; ctx.lineWidth = r * 0.09; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.9);
+  ctx.bezierCurveTo(-r * 0.18, r * 0.45, r * 0.16, r * 0.2, 0, -r * 0.08);
+  ctx.stroke();
+  // Thorns.
+  ctx.fillStyle = s.dark;
+  [[-0.1, 0.55, -1], [0.1, 0.32, 1]].forEach(([px, py, dir]) => {
+    ctx.beginPath();
+    ctx.moveTo(px * r, py * r);
+    ctx.lineTo((px + dir * 0.3) * r, (py - 0.1) * r);
+    ctx.lineTo(px * r, (py + 0.14) * r);
+    ctx.closePath(); ctx.fill();
+  });
+  // Leaves.
+  const leaf = (x, y, dir) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + dir * r * 0.4, y - r * 0.22, x + dir * r * 0.62, y + r * 0.02, x + dir * r * 0.66, y + r * 0.16);
+    ctx.bezierCurveTo(x + dir * r * 0.34, y + r * 0.24, x + dir * r * 0.12, y + r * 0.16, x, y);
+    ctx.fillStyle = s.color; ctx.fill();
+    ctx.strokeStyle = s.dark; ctx.lineWidth = r * 0.035;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + dir * r * 0.6, y + r * 0.12); ctx.stroke();
+  };
+  leaf(-r * 0.06, r * 0.62, -1);
+  leaf(r * 0.06, r * 0.44, 1);
+  // Petals: outer ring, inner ring, spiral heart.
+  const petalRing = (rad, n, fill, phase) => {
+    for (let i = 0; i < n; i++) {
+      const a = phase + (i / n) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(Math.cos(a) * rad * 0.62, -r * 0.42 + Math.sin(a) * rad * 0.62,
+        rad * 0.52, rad * 0.36, a, 0, 7);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = 'rgba(35,64,44,.55)'; ctx.lineWidth = r * 0.03; ctx.stroke();
+    }
+  };
+  petalRing(r * 0.52, 6, '#c65b6e', 0.3);
+  petalRing(r * 0.36, 5, '#a83a50', 0.9);
+  ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.17, 0, 7);
+  ctx.fillStyle = '#7e2438'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.09, 0.4, 5.2);
+  ctx.strokeStyle = '#e8a0ae'; ctx.lineWidth = r * 0.045; ctx.stroke();
+}
+
+function emblemCrown(s, r) {
+  // Gilt crown: three points with orbs, jewel band, cross finial.
+  const bandY = r * 0.42;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.78, bandY);
+  ctx.lineTo(-r * 0.66, -r * 0.42);
+  ctx.lineTo(-r * 0.3, -r * 0.02);
+  ctx.lineTo(0, -r * 0.62);
+  ctx.lineTo(r * 0.3, -r * 0.02);
+  ctx.lineTo(r * 0.66, -r * 0.42);
+  ctx.lineTo(r * 0.78, bandY);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -r * 0.62, 0, bandY);
+  g.addColorStop(0, '#f2dda8'); g.addColorStop(0.55, s.color); g.addColorStop(1, s.dark);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = s.dark; ctx.lineWidth = r * 0.05; ctx.stroke();
+  // Point orbs.
+  [[-0.66, -0.52], [0, -0.74], [0.66, -0.52]].forEach(([px, py]) => {
+    ctx.beginPath(); ctx.arc(px * r, py * r, r * 0.11, 0, 7);
+    ctx.fillStyle = '#ffe9b0'; ctx.fill();
+    ctx.strokeStyle = s.dark; ctx.lineWidth = r * 0.035; ctx.stroke();
+  });
+  // Band with jewels.
+  rr(-r * 0.8, bandY, r * 1.6, r * 0.34, r * 0.08);
+  ctx.fillStyle = s.dark; ctx.fill();
+  const jewels = ['#c0392b', '#2e86ab', '#5a9367', '#c0392b', '#2e86ab'];
+  jewels.forEach((j, i) => {
+    const x = -r * 0.58 + i * r * 0.29;
+    ctx.beginPath();
+    ctx.moveTo(x, bandY + r * 0.05);
+    ctx.lineTo(x + r * 0.1, bandY + r * 0.17);
+    ctx.lineTo(x, bandY + r * 0.29);
+    ctx.lineTo(x - r * 0.1, bandY + r * 0.17);
+    ctx.closePath(); ctx.fillStyle = j; ctx.fill();
+  });
+  // Shine strokes on the points.
+  ctx.strokeStyle = 'rgba(255,244,200,.8)'; ctx.lineWidth = r * 0.045; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.3); ctx.lineTo(-r * 0.44, r * 0.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(r * 0.08, -r * 0.44); ctx.lineTo(r * 0.14, r * 0.2); ctx.stroke();
+}
+
+const EMBLEMS = { ember: emblemFlame, tide: emblemWave, thorn: emblemRose, gilt: emblemCrown };
+
+function drawEmblem(card, x, y, r) {
+  const s = suitOf(card);
+  ctx.save();
+  ctx.translate(x, y);
+  // Medallion wash behind the emblem, suit-pale like a painted roundel.
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.12, 0, 7);
+  ctx.fillStyle = s.pale; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = s.dark; ctx.lineWidth = Math.max(1.5, r * 0.045); ctx.stroke();
+  EMBLEMS[card.suit](s, r);
+  ctx.restore();
+}
+
+// Deterministic parchment speckle so faces read as painted stock.
+function parchment(w, h, seed) {
+  const rnd = seededRandom(seed * 7919 + 13);
+  ctx.fillStyle = 'rgba(146,110,64,.16)';
+  for (let i = 0; i < 46; i++) {
+    ctx.beginPath();
+    ctx.arc(-w / 2 + rnd() * w, -h / 2 + rnd() * h, 0.8 + rnd() * 1.8, 0, 7);
+    ctx.fill();
+  }
+}
+
+function cornerFlourish(x, y, dirX, dirY, color) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + dirX * 16, y);
+  ctx.quadraticCurveTo(x, y, x, y + dirY * 16);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + dirX * 5, y + dirY * 5, 2.2, 0, 7);
+  ctx.fillStyle = color; ctx.fill();
+}
+
+function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(tilt || 0);
+  if (glow) { ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 26; }
+  rr(-w / 2, -h / 2, w, h, 14);
+  const face = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  if (faceUp) { face.addColorStop(0, '#fbf3df'); face.addColorStop(1, '#eed9ae'); }
+  else { face.addColorStop(0, '#2d4a68'); face.addColorStop(1, '#1b3049'); }
+  ctx.fillStyle = face; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = faceUp ? suitOf(card).dark : '#d9a441';
+  ctx.lineWidth = 4; ctx.stroke();
+  if (!faceUp) {
+    ctx.strokeStyle = 'rgba(217,164,65,.85)'; ctx.lineWidth = 2;
+    rr(-w / 2 + 11, -h / 2 + 11, w - 22, h - 22, 10); ctx.stroke();
+    // Painted card back: gilt sun over harbour waves.
+    ctx.beginPath(); ctx.arc(0, -h * 0.16, w * 0.2, 0, 7);
+    ctx.fillStyle = '#d9a441'; ctx.fill();
+    ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * w * 0.27, -h * 0.16 + Math.sin(a) * w * 0.27);
+      ctx.lineTo(Math.cos(a) * w * 0.36, -h * 0.16 + Math.sin(a) * w * 0.36);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(168,211,230,.9)'; ctx.lineWidth = 3;
+    for (let row = 0; row < 3; row++) {
+      const wy = h * 0.14 + row * h * 0.11;
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i++) {
+        const wx = -w * 0.34 + i * w * 0.17;
+        if (i === 0) ctx.moveTo(wx, wy);
+        else ctx.quadraticCurveTo(wx - w * 0.085, wy - 7, wx, wy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  const s = suitOf(card);
+  parchment(w, h, card.value * 4 + SUITS.indexOf(s));
+  // Double gilt frame + corner flourishes.
+  ctx.strokeStyle = 'rgba(217,164,65,.9)'; ctx.lineWidth = 1.8;
+  rr(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 10); ctx.stroke();
+  cornerFlourish(-w / 2 + 12, -h / 2 + 12, 1, 1, s.dark);
+  cornerFlourish(w / 2 - 12, -h / 2 + 12, -1, 1, s.dark);
+  cornerFlourish(-w / 2 + 12, h / 2 - 12, 1, -1, s.dark);
+  cornerFlourish(w / 2 - 12, h / 2 - 12, -1, -1, s.dark);
+  // Value + mini emblem top-left, mirrored bottom-right.
+  text(card.value, -w / 2 + 15, -h / 2 + 40, 38, s.color);
+  drawEmblem(card, -w / 2 + 27, -h / 2 + 66, 13);
+  // Hero emblem centre.
+  drawEmblem(card, 0, -h * 0.06, Math.min(w, h) * 0.3);
+  // Name ribbon + cost.
+  const parts = card.name.split(' of ');
+  text(parts[0], 0, h / 2 - 42, 20, '#33241a', 'center');
+  text('of ' + parts[1], 0, h / 2 - 23, 16, s.dark, 'center');
+  text('COST ' + card.cost, 0, h / 2 - 6, 13, s.dark, 'center');
+  ctx.restore();
+}
+
+function drawHand(cards, cx, y, w, h, faceUp, selected) {
+  const gap = w * 1.04;
+  const start = cx - gap * (cards.length - 1) / 2;
+  cards.forEach((c, i) => drawCard(
+    c, start + i * gap - w / 2, y - (i === selected ? 26 : 0),
+    w, h, faceUp, (i - (cards.length - 1) / 2) * 0.02, i === selected));
+}
+
+function panel(x, y, w, h, fill) {
+  rr(x, y, w, h, 16);
+  ctx.fillStyle = fill || 'rgba(7,22,34,.92)';
+  ctx.fill();
+  ctx.strokeStyle = '#d9a441'; ctx.lineWidth = 2.5; ctx.stroke();
+}
+
+// Soft scrim: darkens a band of the plate without hiding the painting.
+function scrim(x, y, w, h, alpha) {
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, 'rgba(5,14,22,0)');
+  g.addColorStop(0.25, 'rgba(5,14,22,' + alpha + ')');
+  g.addColorStop(0.8, 'rgba(5,14,22,' + alpha + ')');
+  g.addColorStop(1, 'rgba(5,14,22,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+}
