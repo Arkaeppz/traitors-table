@@ -36,7 +36,24 @@ function drawPlate(x, y, w, h, which, zoom, fx) {
   g.addColorStop(0, 'rgba(4,18,28,.02)');
   g.addColorStop(1, 'rgba(4,18,28,.22)');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  // Chandelier glow + velvet drapes: senja luxury over the painting.
+  const glow = ctx.createRadialGradient(x+w/2,y+40,10,x+w/2,y+40,w*0.55);
+  glow.addColorStop(0,'rgba(255,209,102,.34)'); glow.addColorStop(.45,'rgba(194,24,122,.14)');
+  glow.addColorStop(1,'rgba(194,24,122,0)');
+  ctx.fillStyle=glow; ctx.fillRect(x,y,w,h);
+  [-1,1].forEach(side=>{ const dx=side<0?x:x+w;
+    const dg=ctx.createLinearGradient(dx,0,dx-side*90,0);
+    dg.addColorStop(0,'rgba(94,10,58,.72)'); dg.addColorStop(1,'rgba(94,10,58,0)');
+    ctx.fillStyle=dg; ctx.fillRect(side<0?x:x+w-90,y,90,h); });
+  ctx.fillStyle='rgba(255,233,176,.85)';
+  for(let i=0;i<26;i++){ const sx=x+((i*197)%Math.floor(w)), sy=y+((i*89)%Math.floor(h*0.6));
+    ctx.beginPath();ctx.arc(sx,sy,i%3?1.4:2.4,0,7);ctx.fill(); }
   ctx.restore();
+  // Gilt filigree corners on the frame.
+  [[x+8,y+8,1,1],[x+w-8,y+8,-1,1],[x+8,y+h-8,1,-1],[x+w-8,y+h-8,-1,-1]].forEach(([cx,cy,dx,dy])=>{
+    ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(cx+dx*13,cy+dy*13,8,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx+dx*4,cy+dy*30);ctx.quadraticCurveTo(cx+dx*30,cy+dy*30,cx+dx*30,cy+dy*4);ctx.stroke(); });
   ctx.strokeStyle = '#e8b64c'; ctx.lineWidth = 4; rr(x, y, w, h, 18); ctx.stroke();
   ctx.strokeStyle = 'rgba(168,85,247,.55)'; ctx.lineWidth = 1.5; rr(x+5, y+5, w-10, h-10, 14); ctx.stroke();
 }
@@ -181,7 +198,39 @@ function emblemCrown(s, r) {
   ctx.beginPath(); ctx.moveTo(r * 0.08, -r * 0.44); ctx.lineTo(r * 0.14, r * 0.2); ctx.stroke();
 }
 
-const EMBLEMS = { ember: emblemFlame, tide: emblemWave, thorn: emblemRose, gilt: emblemCrown };
+function emblemMask(s, r) {
+  // Velvet masquerade mask: two eye slits, gilt trim, ribbon tails.
+  ctx.beginPath();
+  ctx.moveTo(-r*0.85,-r*0.25);
+  ctx.bezierCurveTo(-r*0.5,-r*0.75,r*0.5,-r*0.75,r*0.85,-r*0.25);
+  ctx.bezierCurveTo(r*0.7,r*0.45,r*0.25,r*0.55,0,r*0.3);
+  ctx.bezierCurveTo(-r*0.25,r*0.55,-r*0.7,r*0.45,-r*0.85,-r*0.25);
+  const g=ctx.createLinearGradient(0,-r*0.7,0,r*0.55);
+  g.addColorStop(0,'#e84393'); g.addColorStop(.6,s.color); g.addColorStop(1,s.dark);
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='#e8b64c'; ctx.lineWidth=r*0.06; ctx.stroke();
+  ctx.fillStyle='#2a0618';
+  [-0.38,0.38].forEach(px=>{ctx.beginPath();ctx.ellipse(px*r,-r*0.18,r*0.2,r*0.1,px<0?-0.25:0.25,0,7);ctx.fill();});
+  ctx.strokeStyle='#ffd166'; ctx.lineWidth=r*0.05; ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-r*0.8,-r*0.3);ctx.quadraticCurveTo(-r*1.0,r*0.3,-r*0.72,r*0.85);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(r*0.8,-r*0.3);ctx.quadraticCurveTo(r*1.0,r*0.3,r*0.72,r*0.85);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-r*0.52,r*0.12,0,7);ctx.fillStyle='#ffd166';ctx.fill();
+}
+function emblemMoon(s, r) {
+  // Onyx crescent over a faceted gem, stars around.
+  ctx.beginPath();ctx.arc(-r*0.08,-r*0.34,r*0.52,0,7);ctx.fillStyle='#e9d5ff';ctx.fill();
+  ctx.beginPath();ctx.arc(r*0.18,-r*0.5,r*0.46,0,7);ctx.fillStyle=s.pale;ctx.fill();
+  ctx.fillStyle='#ffd166';
+  [[0.62,-0.7],[0.8,-0.25],[-0.72,-0.72]].forEach(([px,py])=>{
+    ctx.beginPath();ctx.moveTo(px*r,(py-0.14)*r);ctx.lineTo((px+0.05)*r,py*r);
+    ctx.lineTo(px*r,(py+0.14)*r);ctx.lineTo((px-0.05)*r,py*r);ctx.closePath();ctx.fill();});
+  const gem=(x,y,w,h,fill)=>{ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y);
+    ctx.lineTo(x,y+h);ctx.lineTo(x-w,y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();};
+  gem(0,r*0.48,r*0.34,r*0.42,s.color); gem(-r*0.1,r*0.4,r*0.16,r*0.3,'#a78bfa');
+  ctx.strokeStyle=s.dark;ctx.lineWidth=r*0.04;
+  ctx.beginPath();ctx.moveTo(-r*0.34,r*0.48);ctx.lineTo(r*0.34,r*0.48);ctx.stroke();
+}
+const EMBLEMS = { ember: emblemFlame, tide: emblemWave, thorn: emblemRose, gilt: emblemCrown, velvet: emblemMask, onyx: emblemMoon };
 
 function drawEmblem(card, x, y, r) {
   const s = suitOf(card);
@@ -243,6 +292,9 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
       ctx.lineTo(Math.cos(a) * w * 0.36, -h * 0.16 + Math.sin(a) * w * 0.36);
       ctx.stroke();
     }
+    ctx.strokeStyle='rgba(232,182,76,.35)';ctx.lineWidth=1.2;
+    for(let d=-3;d<=3;d++){ctx.beginPath();ctx.moveTo(d*w*0.16,-h/2+14);ctx.lineTo(d*w*0.16+h*0.32,h/2-14);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(d*w*0.16,-h/2+14);ctx.lineTo(d*w*0.16-h*0.32,h/2-14);ctx.stroke();}
     ctx.strokeStyle = 'rgba(168,211,230,.9)'; ctx.lineWidth = 3;
     for (let row = 0; row < 3; row++) {
       const wy = h * 0.14 + row * h * 0.11;
@@ -258,7 +310,13 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
     return;
   }
   const s = suitOf(card);
-  parchment(w, h, card.value * 4 + SUITS.indexOf(s));
+  parchment(w, h, card.value * 6 + SUITS.indexOf(s));
+  // Suit banner across the top: colour reads before the name does.
+  ctx.save(); rr(-w/2+3,-h/2+3,w-6,30,12); ctx.clip();
+  const bg=ctx.createLinearGradient(-w/2,0,w/2,0);
+  bg.addColorStop(0,s.dark); bg.addColorStop(.5,s.color); bg.addColorStop(1,s.dark);
+  ctx.fillStyle=bg; ctx.fillRect(-w/2,-h/2,w,34); ctx.restore();
+  text(s.name.toUpperCase(),0,-h/2+24,15,'#fff7dd','center');
   // Holographic foil sweep: violet-to-gold diagonal sheen, clipped to face.
   ctx.save(); rr(-w/2+3,-h/2+3,w-6,h-6,12); ctx.clip();
   const foil = ctx.createLinearGradient(-w/2,-h/2,w/2,h/2);
@@ -279,8 +337,8 @@ function drawCard(card, x, y, w, h, faceUp, tilt, glow) {
   cornerFlourish(-w / 2 + 12, h / 2 - 12, 1, -1, s.dark);
   cornerFlourish(w / 2 - 12, h / 2 - 12, -1, -1, s.dark);
   // Value + mini emblem top-left, mirrored bottom-right.
-  text(card.value, -w / 2 + 15, -h / 2 + 40, 38, s.color);
-  drawEmblem(card, -w / 2 + 27, -h / 2 + 66, 13);
+  text(card.value, -w / 2 + 13, -h / 2 + 66, 34, s.color);
+  drawEmblem(card, -w / 2 + 25, -h / 2 + 88, 11);
   // Hero emblem centre.
   drawEmblem(card, 0, -h * 0.1, Math.min(w, h) * 0.34);
   // Name ribbon + cost.
@@ -314,7 +372,7 @@ function panel(x, y, w, h, fill) {
   rr(x+4,y+4,w-8,h-8,12); ctx.stroke();
 }
 function breadthStrip(y) {
-  const items=[['48','TABLES'],['96','CARDS'],['48','RIVALS'],['24','EVENTS'],['24','RELICS'],['12','BOSSES']];
+  const items=[['72','TABLES'],['144','CARDS'],['72','RIVALS'],['36','EVENTS'],['36','RELICS'],['18','BOSSES']];
   items.forEach(([n,l],i)=>{ const x=205+i*174;
     text(n,x,y,34,'#ffd166','center'); text(l,x,y+24,15,'#e9d5ff','center'); });
 }

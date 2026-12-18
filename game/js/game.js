@@ -59,7 +59,7 @@ function playCard(i) {
   const rc = state.rival.splice(ri, 1)[0];
   state.played = card;
   state.rivalPlayed = rc;
-  const result = resolveTrick(card, rc, state.player, table.event);
+  const result = resolveTrick(card, rc, state.player, table.event, table);
   state.bestCombo = Math.max(state.bestCombo, result.combo);
   if (result.win) {
     state.score += result.points;

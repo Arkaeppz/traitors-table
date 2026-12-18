@@ -64,22 +64,42 @@ function comboBonus(cards, event) {
   return 0;
 }
 
-function effectiveValue(card, event) {
+function effectiveValue(card, event, table) {
   let v = card.value;
   if (event && event.suitBonus && event.suitBonus[0] === card.suit) v += event.suitBonus[1];
+  if (table && table.trump === card.suit) v += 3; // trump counts +3, printed on table
   return v;
+}
+
+// Contract side-bet: pays its bonus into a won trick when its condition holds.
+function contractBonus(playerCard, rivalCard, combo, table) {
+  if (!table || !table.contract) return 0;
+  const c = table.contract, margin = playerCard.value - rivalCard.value;
+  const holds =
+    (c.name === 'Win by a Whisker' && margin >= 0 && margin <= 3) ||
+    (c.name === 'Gift the Dragon' && playerCard.value >= 17) ||
+    (c.name === 'Cheap Seats' && playerCard.value < 8) ||
+    (c.name === 'Trump Thief' && playerCard.suit === table.trump) ||
+    (c.name === 'Pair of Traitors' && combo >= 5 && combo < 12) ||
+    (c.name === 'Triple Cross' && combo >= 12) ||
+    (c.name === 'Court Intrigue' && playerCard.value >= 15) ||
+    (c.name === 'Velvet Touch' && playerCard.suit === 'velvet') ||
+    (c.name === 'Onyx Oath' && playerCard.suit === 'onyx') ||
+    (c.name === 'Clean Hands' && playerCard.value <= 12);
+  return holds ? c.bonus : 0;
 }
 
 // Resolve one trick. The winner scores both values plus combo; then the
 // law fires — each played card crosses to the other hand.
-function resolveTrick(playerCard, rivalCard, playerHand, event) {
-  const pv = effectiveValue(playerCard, event);
-  const rv = effectiveValue(rivalCard, event);
+function resolveTrick(playerCard, rivalCard, playerHand, event, table) {
+  const pv = effectiveValue(playerCard, event, table);
+  const rv = effectiveValue(rivalCard, event, table);
   const win = pv >= rv;
   const combo = win ? comboBonus(playerHand, event) : 0;
-  const points = pv + rv + combo + ((event && event.trickBonus) || 0);
+  const contract = win ? contractBonus(playerCard, rivalCard, combo, table) : 0;
+  const points = pv + rv + combo + contract + ((event && event.trickBonus) || 0);
   const lifeCost = Math.max(1, Math.ceil(points / 4) - ((event && event.mercy) || 0));
-  return { win, points, combo, lifeCost, playerValue: pv, rivalValue: rv };
+  return { win, points, combo, contract, lifeCost, playerValue: pv, rivalValue: rv };
 }
 
 // Draft: choose 1 of 3 before the table. The drafted card joins your

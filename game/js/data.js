@@ -8,6 +8,8 @@ const SUITS = [
   { id: 'tide',  name: 'Tide',  color: '#2e86ab', dark: '#123c52', pale: '#a8d3e6' },
   { id: 'thorn', name: 'Thorn', color: '#5a9367', dark: '#23402c', pale: '#bcd8b8' },
   { id: 'gilt',  name: 'Gilt',  color: '#d9a441', dark: '#6e4d10', pale: '#f2dda8' },
+  { id: 'velvet',name: 'Velvet',color: '#c2187a', dark: '#5e0a3a', pale: '#f3b8d8' },
+  { id: 'onyx',  name: 'Onyx',  color: '#7c5cd6', dark: '#2a1a5e', pale: '#cdbcf5' },
 ];
 
 // Card faces climb in menace: a Spark is a nuisance, the Traitor ends tables.
@@ -17,7 +19,7 @@ const CARD_NAMES = [
   'Throne', 'Leviathan', 'Cathedral', 'Eclipse', 'Dragon', 'Traitor',
   'Oracle', 'Regent', 'Sovereign', 'Abyss', 'Starfall', 'Worldbreaker',
 ];
-const MAX_VALUE = CARD_NAMES.length; // 24 faces, four suits -> a 96-card deck
+const MAX_VALUE = CARD_NAMES.length; // 24 faces, six suits -> a 144-card deck
 
 const RIVALS = [
   'Mabel the Dealer', 'Tobias Coin-Eye', 'Juniper Sharp', 'Oskar the Quiet',
@@ -33,7 +35,16 @@ const RIVALS = [
   'Lady Penumbra', 'The Salt Duchess', 'Emrys the Undealt',
   'Madame Roulette', 'The Porcelain Shark', 'Viktor Vowbreaker',
   'Sister of the Long Odds', 'The Amber Magistrate', 'Noor the Night Clerk',
-  'Countess of Collateral', 'The Last Croupier', 'Her Majesty the House',
+  'Countess of Collateral', 'The Last Croupier', 'Sister Velvetine',
+  'The Onyx Banker', 'Captain Moondeal', 'Lady Counterfeit',
+  'Brother Long Odds', 'The Gilt Inquisitor', 'Mina Maskmaker',
+  'The Harbour Widow', 'Silas Velvet-Tongue', 'Queen of Small Print',
+  'The Drowned Croupier', 'Father Jackpot', 'Odile the Underdealer',
+  'The Porcelain Banker', 'Rook of Velvet Row', 'Madame Moonfall',
+  'The Final Auditor', 'Caspar Counterfeit', 'Sister of Collateral',
+  'The Velvet Undertaker', 'Noor of the Ninth Table', 'The Onyx Duchess',
+  'The Velvet Auditor', 'Sister Moondeal',
+  'Her Majesty the House',
 ];
 
 // How each rival thinks. The plan is printed on the table (open plan), so
@@ -42,7 +53,9 @@ const RIVAL_TRAITS = [
   'answers with her highest card', 'hoards pairs for the combo',
   'feeds you weak gifts early', 'mirrors your suit', 'never wastes a Crown',
   'attacks when behind', 'protects a triple at all costs',
-  'plays the cheapest winning card',
+  'plays the cheapest winning card', 'sacrifices low cards to bait gifts',
+  'protects her trump suit', 'chases the contract bonus',
+  'never gifts a court card back',
 ];
 
 // One named house event per table: a real rule twist, not footer dressing.
@@ -71,6 +84,18 @@ const TABLE_EVENTS = [
   { name: 'Long Odds',      text: 'combo triple pays +18 instead of +12', comboTriple: 18 },
   { name: 'Final Table',    text: 'every trick is worth +6 more', trickBonus: 6 },
   { name: 'House Always',   text: 'combo pair +8, triple +18', comboPair: 8, comboTriple: 18 },
+  { name: 'Velvet Curtain', text: 'Velvet cards count +3 this table', suitBonus: ['velvet', 3] },
+  { name: 'Onyx Eclipse',   text: 'Onyx cards count +3 this table', suitBonus: ['onyx', 3] },
+  { name: 'Masked Ball',    text: 'combo pair pays +10 instead of +5', comboPair: 10 },
+  { name: 'Moon Auction',   text: 'every trick is worth +7 more', trickBonus: 7 },
+  { name: 'Velvet Tax',     text: 'Velvet cards +2, tricks +2', suitBonus: ['velvet', 2], trickBonus: 2 },
+  { name: 'Onyx Tithe',     text: 'Onyx cards +2, combo pair +8', suitBonus: ['onyx', 2], comboPair: 8 },
+  { name: 'Grand Confession',text: 'losing a trick costs 3 less life', mercy: 3 },
+  { name: 'Chandelier Hour',text: 'combo triple pays +24 instead of +12', comboTriple: 24 },
+  { name: 'Six Suits Waltz',text: 'every trick is worth +4 more', trickBonus: 4 },
+  { name: 'Traitor Waltz',  text: 'combo pair +9, triple +20', comboPair: 9, comboTriple: 20 },
+  { name: 'House Dividend', text: 'every trick is worth +8 more', trickBonus: 8 },
+  { name: 'Final Curtain',  text: 'combo pair +10, triple +24, tricks +4', comboPair: 10, comboTriple: 24, trickBonus: 4 },
 ];
 
 // Relics are drafted after boss tables and stay in the save file.
@@ -99,6 +124,18 @@ const RELICS = [
   { name: 'Roulette Chip',  text: 'triple combo pays +6 more' },
   { name: 'Confessors Seal',text: 'first lost trick each boss is free' },
   { name: 'House Deed',     text: 'the house itself fears your Traitor' },
+  { name: 'Velvet Mask',    text: 'Velvet gifts return after one trick' },
+  { name: 'Onyx Signet',    text: 'Onyx combo pair pays +4 more' },
+  { name: 'Chandelier Prism',text: 'draft offers six cards, not three' },
+  { name: 'Moon Ledger',    text: 'contract bonus pays double' },
+  { name: 'Gilt Chandelier',text: 'boss tables start at +15 score' },
+  { name: 'Maskmaker Tools',text: 'swap one drafted card each table' },
+  { name: 'Onyx Hourglass', text: 'daily table starts at +12 score' },
+  { name: 'Velvet Deed',    text: 'first court gift each table is free' },
+  { name: 'Auction Gavel',  text: 'winning by 1 pays +10 score' },
+  { name: 'Sixth Suit Key', text: 'trump gifts count +2 for you' },
+  { name: 'Curtain Call',   text: 'final trick pays double combo' },
+  { name: 'Crown of the House',text: 'grade S needs 12 fewer points' },
 ];
 
 const ACHIEVEMENTS = [
@@ -106,17 +143,39 @@ const ACHIEVEMENTS = [
   'Beat a Boss', 'Daily Table', 'Clean Sweep', 'Comeback',
   'Dragon Dealer', 'Worldbreaker', 'Twelve Bosses', 'Gilt Hoard',
   'Tide Turner', 'Thorn Crown', 'Ember Saint', 'House Itself',
+  'Velvet Victor', 'Onyx Oracle', 'Six Suits', 'Contract Killer',
+  'Trump Thief', 'Masked Ball', 'Chandelier', 'Seventy-Two Tables',
 ];
 
-// 48 campaign tables: targets climb, hands widen, 12 bosses (every fourth).
+// 12 contracts: a priced side-bet printed before the first trick.
+// bonus pays into every won trick while the contract holds.
+const CONTRACTS = [
+  { name: 'Win by a Whisker', text: 'win a trick by 3 or less: +6', bonus: 6 },
+  { name: 'Gift the Dragon',  text: 'gift a 17+ card and still win: +8', bonus: 8 },
+  { name: 'Cheap Seats',      text: 'win with a card under 8: +5', bonus: 5 },
+  { name: 'Trump Thief',      text: 'win with trump, gift it back: +6', bonus: 6 },
+  { name: 'Pair of Traitors', text: 'cash a combo pair: +5', bonus: 5 },
+  { name: 'Triple Cross',     text: 'cash a combo triple: +9', bonus: 9 },
+  { name: 'Feed the Beast',   text: 'lose early, win late: +7', bonus: 7 },
+  { name: 'Court Intrigue',   text: 'win with a court card 15+: +6', bonus: 6 },
+  { name: 'Velvet Touch',     text: 'win with Velvet: +6', bonus: 6 },
+  { name: 'Onyx Oath',        text: 'win with Onyx: +6', bonus: 6 },
+  { name: 'Clean Hands',      text: 'never gift above 12: +8', bonus: 8 },
+  { name: 'House Rules',      text: 'beat the boss target: +10', bonus: 10 },
+];
+
+// 72 campaign tables: targets climb, hands widen, 18 bosses (every fourth).
+// Trump rotates through all six suits; trump cards count +3 (see deck.js).
 const TABLES = RIVALS.map((rival, i) => ({
   n: i + 1,
   rival,
   trait: RIVAL_TRAITS[i % RIVAL_TRAITS.length],
   event: TABLE_EVENTS[i % TABLE_EVENTS.length],
+  contract: CONTRACTS[i % CONTRACTS.length],
+  trump: SUITS[(i + 2) % SUITS.length].id,
   target: 34 + i * 2,
   hand: 5 + (i > 5 ? 1 : 0),
-  tricks: 8 + Math.floor(i / 4),
+  tricks: 8 + Math.floor(i / 6),
   boss: i % 4 === 3,
 }));
 

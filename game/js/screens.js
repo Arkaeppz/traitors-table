@@ -23,9 +23,9 @@ function header(clean) {
 
 function footer() {
   panel(16, 716, 1248, 68);
-  text('48 TABLES · 96 CARDS · 48 RIVALS · 24 HOUSE EVENTS · 24 RELICS · 12 BOSSES · DRAFT · COMBO +5/+12',
+  text('72 TABLES · 144 CARDS · 6 SUITS · 72 RIVALS · 36 EVENTS · 36 RELICS · 18 BOSSES · 12 CONTRACTS',
     640, 746, 20, '#ffd166', 'center');
-  text('Achievements ' + achievementsLit(save) + '/16 · ' + campaignSummary(save) +
+  text('Achievements ' + achievementsLit(save) + '/24 · ' + campaignSummary(save) +
     ' · keys 1–6 play, D draft, Enter rematch', 640, 772, 17, '#bcd6e4', 'center');
 }
 
@@ -33,11 +33,13 @@ function drawTable() {
   header(false);
   drawPlate(16, 84, 1248, 560, 'tavern');
   const t = TABLES[state.table];
-  panel(36, 100, 470, 54);
-  text('TABLE ' + t.n + '/48 · ' + t.rival.toUpperCase() + (t.boss ? ' · BOSS' : ''),
-    52, 126, 21, '#fff');
-  text('House event: ' + t.event.name + ' — ' + t.event.text, 52, 147, 15, '#bcd6e4');
-  panel(774, 100, 470, 54);
+  panel(36, 98, 470, 68);
+  text('TABLE ' + t.n + '/72 · ' + t.rival.toUpperCase() + (t.boss ? ' · BOSS' : ''),
+    52, 122, 21, '#fff');
+  text(t.event.name + ': ' + t.event.text, 52, 141, 14.5, '#bcd6e4');
+  text('TRUMP ' + SUITS.find(s=>s.id===t.trump).name.toUpperCase() + ' +3 · CONTRACT ' +
+    t.contract.name + ' +' + t.contract.bonus, 52, 158, 13.5, '#ffd166');
+  panel(774, 98, 470, 68);
   text('OPEN PLAN: ' + state.plan, 790, 122, 14.5, '#ffd166');
   text(state.advice, 790, 144, 16, '#fff');
   drawHand(state.rival, 640, 166, 92, 132, false, -1);
@@ -50,12 +52,12 @@ function drawTable() {
     // with the same arithmetic resolveTrick will pay.
     const c = state.player[state.selected];
     const answer = chooseRivalCard(state.rival, c, t.trait);
-    const priced = resolveTrick(c, answer, state.player, t.event);
-    panel(150, 282, 980, 168, 'rgba(24,8,46,.95)');
-    drawCard(answer, 178, 308, 96, 128, true, -0.05, false);
-    drawCard(c, 1006, 308, 96, 128, true, 0.05, true);
-    text('RIVAL LEADS', 226, 302, 13, '#ffb4a2', 'center');
-    text('YOUR GIFT →', 1054, 302, 13, '#ffd166', 'center');
+    const priced = resolveTrick(c, answer, state.player, t.event, t);
+    panel(132, 276, 1016, 180, 'rgba(24,8,46,.96)');
+    drawCard(answer, 162, 304, 104, 140, true, -0.05, false);
+    drawCard(c, 1014, 304, 104, 140, true, 0.05, true);
+    text('RIVAL LEADS', 214, 298, 13, '#ffb4a2', 'center');
+    text('YOUR GIFT →', 1066, 298, 13, '#ffd166', 'center');
     text('TRICK ' + state.trick + '/' + t.tricks + ' · LEAD ' + answer.name.toUpperCase() + ' ' + answer.value,
       640, 316, 17, '#e9d5ff', 'center');
     text('PLAY ' + c.name.toUpperCase() + ' ' + c.value + ' NOW?', 640, 350, 30, '#fff', 'center');
@@ -83,7 +85,7 @@ function drawTitle() {
   text("TRAITOR'S TABLE", 640, 228, 76, '#f7ead2', 'center');
   text('Win the trick. Arm your enemy.', 640, 272, 31, '#ffd166', 'center');
   breadthStrip(312);
-  text('Draft 1 of 3 — it will betray you too:', 640, 356, 21, '#fff', 'center');
+  text('6 SUITS · TRUMP +3 · 12 CONTRACTS — draft 1 of 3, it will betray you too:', 640, 358, 18, '#e9d5ff', 'center');
   state.draft.forEach((c, i) =>
     drawCard(c, 430 + i * 170, 368, 130, 186, true, (i - 1) * 0.05, i === 1));
   panel(440, 584, 400, 52);
@@ -93,13 +95,13 @@ function drawTitle() {
 
 function campaignStrip(y) {
   TABLES.forEach((t, i) => {
-    const x = 92 + i * 23.4;
-    ctx.beginPath(); ctx.arc(x, y, 10, 0, 7);
+    const x = 70 + i * 16.1;
+    ctx.beginPath(); ctx.arc(x, y, 7.5, 0, 7);
     ctx.fillStyle = i < save.unlocked ? '#5a9367' : 'rgba(51,71,92,.85)';
     ctx.fill();
     ctx.strokeStyle = t.boss ? '#ffd166' : 'rgba(247,234,210,.5)';
     ctx.lineWidth = t.boss ? 2.5 : 1.2; ctx.stroke();
-    text(i < save.unlocked ? '✓' : '' + (i + 1), x, y + 4, 9, '#fff', 'center');
+    text(i < save.unlocked ? '✓' : '' + (i + 1), x, y + 3, 7.5, '#fff', 'center');
   });
 }
 
@@ -124,7 +126,7 @@ function drawEnd(win) {
     text('Relic drafted: ' + state.relicWon.name + ' — ' + state.relicWon.text,
       640, 444, 20, '#bcd6e4', 'center');
   campaignStrip(578);
-  text('CAMPAIGN 48 TABLES · 12 BOSSES · ' + (win
+  text('CAMPAIGN 72 TABLES · 18 BOSSES · ' + (win
     ? 'next rival: ' + nextRivalName(state.table)
     : 'rematch Mabel — reclaim your gifts'), 640, 622, 19, '#f7ead2', 'center');
   footer();

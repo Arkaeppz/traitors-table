@@ -35,7 +35,7 @@ function relicForTable(tableIndex) {
 
 function campaignSummary(save) {
   const cleared = Object.keys(save.grades).length;
-  return 'campaign ' + cleared + '/48 tables cleared · ' +
+  return 'campaign ' + cleared + '/72 tables cleared · ' +
     save.relics.length + '/' + RELICS.length + ' relics · unlocked table ' +
-    save.unlocked + '/48';
+    save.unlocked + '/72';
 }
