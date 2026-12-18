@@ -189,7 +189,7 @@ function gameplay(y0, h) {
   text('TRICK ' + state.trick + '/' + t.tricks + ' · STREAK x' + state.streak +
     ' · ' + t.event.name + ' · CONTRACT ' + t.contract.name + ' +' + t.contract.bonus,
     640, y0 + 366, 15, '#9a4a08', 'center');
-  drawHand(state.player, 640, y0 + h - 134, 112, 156, true, state.selected);
+  drawHand(state.player, 640, y0 + h - (h < 600 ? 118 : 134), 112, 156, true, state.selected);
 }
 function miniPanel(x, label, color, drawFn) {
   panel(x, 12, 408, 232);
@@ -229,13 +229,13 @@ function drawTitle() {
   drawPlate(16, 84, 1248, 560, 'tavern', 1.7, 0.15);
   lawBanner(240, 100, 800);
   drawRival(150, 330, 1.15, 'grin');
-  panel(300, 176, 940, 196);
-  text("TRAITOR'S TABLE", 770, 242, 68, INK, 'center');
-  text('Win the trick. Arm your enemy!', 770, 284, 32, CORAL, 'center');
-  breadthStrip(330);
-  text('8 SUITS · 8 MODES · BIDDING · CHAIN · 36 CONTRACTS — draft 1 of 5:', 770, 362, 18, INK, 'center');
+  panel(300, 166, 940, 214);
+  text("TRAITOR'S TABLE", 770, 240, 68, INK, 'center');
+  text('Win the trick. Arm your enemy!', 770, 280, 32, CORAL, 'center');
+  breadthStrip(320);
+  text('8 SUITS · 8 MODES · BIDDING · CHAIN · 36 CONTRACTS — draft 1 of 5:', 770, 368, 17, INK, 'center');
   state.draft.forEach((c, i) =>
-    drawCard(c, 398 + i * 128, 388 + Math.sin(animT * 2.4 + i) * 6, 116, 166, true, (i - 2) * 0.04, i === 2));
+    drawCard(c, 398 + i * 128, 394 + Math.sin(animT * 2.4 + i) * 6, 116, 166, true, (i - 2) * 0.04, i === 2));
   panel(500, 584, 400, 52);
   text('▶  SIT AT TABLE 1', 700, 619, 27, CORAL, 'center');
   footer();

@@ -411,7 +411,7 @@ function panel(x, y, w, h, fill) {
 }
 function breadthStrip(y) {
   const items=[['144','TABLES'],['288','CARDS'],['144','RIVALS'],['72','EVENTS'],['72','RELICS'],['48','BOSSES']];
-  items.forEach(([n,l],i)=>{ const x=330+i*148;
+  items.forEach(([n,l],i)=>{ const x=400+i*148;
     text(n,x,y,34,'#fb5607','center'); text(l,x,y+24,15,'#3a2410','center'); });
 }
 
